@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scanimate simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=Bowlby+One&family=Righteous&family=Alfa+Slab+One&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --desk: #c9bfa9;
+  --desk-ink: #3a342b;
+  --desk-link: #6b3a12;
+  --ink: #e8e1cc;
+  --ink2: #a39d8b;
+  --led: #ffb43a;
+  --copper: #d9822b;
+  --panel-a: #262523;
+  --panel-b: #1b1a19;
+  --rule: #3b3935;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --desk: #141110; --desk-ink: #a8a18f; --desk-link: #e2a35b; }
+}
+:root[data-theme="dark"] { --desk: #141110; --desk-ink: #a8a18f; --desk-link: #e2a35b; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--desk); color: var(--desk-ink);
+  font: 14px/1.4 "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.stage { padding: 22px 14px 30px; overflow-x: auto; }
+
+/* ---------- cabinet ---------- */
+.rack { position: relative; display: flex; min-width: 1300px; max-width: 1680px; margin: 0 auto;
+  filter: drop-shadow(0 18px 24px rgba(0,0,0,.45)); }
+.cheek { width: 36px; flex: none; position: relative;
+  background: linear-gradient(90deg, #47291a, #6c4428 38%, #5a3823 70%, #3d2314);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.08); }
+.cheek::after { content: ""; position: absolute; inset: 0; opacity: .55; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='500'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='0.09 0.006' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.16  0 0 0 0 0.07  0 0 0 0 0.03  0 0 0 1.2 -0.35'/></filter><rect width='100%' height='100%' filter='url(%23w)'/></svg>"); }
+.cheek.l { border-radius: 10px 0 0 10px; }
+.cheek.r { border-radius: 0 10px 10px 0; }
+.frame { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; background: #0b0a09; padding: 3px 0; }
+
+.plate { display: flex; align-items: center; gap: 24px; padding: 10px 22px; background: linear-gradient(var(--panel-a), var(--panel-b)); }
+.plate h1 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: .16em; color: var(--ink); text-transform: uppercase; white-space: nowrap; }
+.plate p { margin: 0; color: var(--ink2); font-size: 13px; max-width: 74ch; }
+.plate .grow { flex: 1; }
+.plate b { color: var(--copper); font-weight: 500; }
+
+.unit { display: flex; flex-wrap: wrap; background:
+  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.06'/></svg>"),
+  linear-gradient(var(--panel-a), var(--panel-b));
+  box-shadow: inset 0 1px 0 #3d3b37; }
+.unit.top { display: grid; grid-template-columns: 236px minmax(500px, 1fr) 452px; }
+.midcol, .leftcol, .rightcol { display: flex; flex-direction: column; min-width: 0; }
+.leftcol > .mod:last-child, .rightcol > .mod:last-child, .midcol > .under { flex: 1; }
+.leftcol > .mod + .mod, .rightcol > .mod + .mod { border-top: 1px solid #0d0c0b; box-shadow: 0 -1px 0 #34322e; }
+.unit:not(.top) > .mod { flex: 1 1 auto; }
+.unit:not(.top) .row { justify-content: center; }
+.under { display: flex; flex-wrap: wrap; }
+.under .mod.scope { flex: 1 1 300px; }
+
+.mod { position: relative; padding: 30px 14px 12px; border-right: 1px solid #0d0c0b; box-shadow: 1px 0 0 #34322e;
+  background:
+   radial-gradient(circle at center, #97948d 0 1.5px, #3b3935 2px 3.3px, transparent 3.7px) left 4px top 4px / 10px 10px no-repeat,
+   radial-gradient(circle at center, #97948d 0 1.5px, #3b3935 2px 3.3px, transparent 3.7px) right 4px top 4px / 10px 10px no-repeat,
+   radial-gradient(circle at center, #97948d 0 1.5px, #3b3935 2px 3.3px, transparent 3.7px) left 4px bottom 4px / 10px 10px no-repeat,
+   radial-gradient(circle at center, #97948d 0 1.5px, #3b3935 2px 3.3px, transparent 3.7px) right 4px bottom 4px / 10px 10px no-repeat; }
+.mod > .ttl { position: absolute; top: 9px; left: 18px; right: 18px; padding-bottom: 3px; border-bottom: 1px solid rgba(232,225,204,.32);
+  color: var(--ink); font-size: 12px; font-weight: 500; letter-spacing: .15em; text-transform: uppercase; white-space: nowrap; }
+.row { display: flex; align-items: flex-start; gap: 4px; margin-top: 4px; }
+.row.center { justify-content: center; }
+.row.gap { gap: 10px; }
+.stack { display: flex; flex-direction: column; align-items: center; }
+.spacer { width: 20px; }
+.note { color: var(--ink2); font-size: 12px; line-height: 1.3; max-width: 26ch; margin-top: 6px; }
+
+/* ---------- controls ---------- */
+.ctl { display: flex; flex-direction: column; align-items: center; width: 58px; }
+.knob { display: block; cursor: ns-resize; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
+.knob:focus-visible { filter: drop-shadow(0 0 4px var(--led)); }
+.lbl { color: var(--ink); font-size: 12px; letter-spacing: .02em; line-height: 1.1; margin-top: -3px; text-align: center; white-space: nowrap; }
+.lbl.dim { color: var(--ink2); }
+
+.btnset { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 2px; }
+.btns { display: flex; gap: 2px; }
+.btns.col { flex-direction: column; }
+.sw { appearance: none; position: relative; border: 1px solid #0b0a09; border-radius: 2px; cursor: pointer;
+  background: linear-gradient(#403e3a, #2c2b28); color: var(--ink); padding: 4px 7px 6px; min-width: 26px;
+  font: 500 12px/1 "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif; box-shadow: inset 0 1px 0 #55524d, 0 1px 2px #000; }
+.sw:focus-visible { outline: 2px solid var(--led); outline-offset: 1px; }
+.sw.on { background: linear-gradient(#262523, #1d1c1b); box-shadow: inset 0 1px 3px #000; color: #fff; }
+.sw.on::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 7px; height: 2px; margin-left: -3.5px; border-radius: 1px;
+  background: var(--led); box-shadow: 0 0 6px 1px rgba(255,180,58,.75); }
+.sw svg { display: block; width: 20px; height: 11px; margin: 0 auto; }
+.sw.wide { padding-left: 10px; padding-right: 10px; }
+
+.jack { display: flex; flex-direction: column; align-items: center; width: 44px; padding: 2px 0 1px; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+.jack svg { display: block; overflow: visible; }
+.jack .lbl { margin-top: 0; }
+.jack.tgt svg { filter: drop-shadow(0 0 5px var(--led)); }
+.jack.hot svg { filter: drop-shadow(0 0 8px #fff); }
+
+.fdr { position: relative; width: 18px; height: 122px; touch-action: none; cursor: ns-resize; --n: .5; }
+.fdr .slot { position: absolute; left: 7px; top: 6px; bottom: 6px; width: 4px; background: #050505; border-radius: 2px; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #3c3a36; }
+.fdr .cap { position: absolute; left: 0; width: 18px; height: 24px; bottom: calc((100% - 24px) * var(--n));
+  border-radius: 2px; background: linear-gradient(90deg, #2c2b29, #46443f 45%, #232221); box-shadow: 0 2px 3px #000, inset 0 1px 0 rgba(255,255,255,.14); }
+.fdr .cap::after { content: ""; position: absolute; left: 2px; right: 2px; top: 11px; height: 3px; background: var(--fc, #ddd); box-shadow: 0 0 6px var(--fc, transparent); }
+.fdr:focus-visible { outline: 2px solid var(--led); outline-offset: 2px; }
+.ccol { display: flex; flex-direction: column; align-items: center; padding: 0 5px; }
+.ccol + .ccol { border-left: 1px solid #0d0c0b; box-shadow: -1px 0 0 #34322e; }
+.ccol .fds { display: flex; gap: 2px; margin-top: 6px; }
+.ccol .lbl { font-size: 12px; margin-top: 4px; }
+.fdrlbls { display: flex; gap: 2px; font-size: 10.5px; color: var(--ink2); }
+.fdrlbls span { width: 18px; text-align: center; }
+
+/* ---------- monitor ---------- */
+.mod.monitor { padding: 30px 18px 16px; }
+.bezel { position: relative; padding: 14px; border-radius: 26px; background: linear-gradient(#12110f, #070605); box-shadow: inset 0 0 0 2px #000, inset 0 2px 0 rgba(255,255,255,.07), 0 0 0 1px #2d2b28; }
+canvas.crt { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 34px / 28px; background: #000; }
+.glass { position: absolute; inset: 14px; border-radius: 34px / 28px; pointer-events: none;
+  background: radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,.08), transparent 45%), radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.32));
+  box-shadow: inset 0 0 26px rgba(0,0,0,.75); }
+.tc { font-weight: 500; font-size: 30px; letter-spacing: .04em; color: var(--led); text-shadow: 0 0 10px rgba(255,180,58,.55); background: #0b0806; border: 1px solid #000; border-radius: 3px; padding: 2px 10px 0; box-shadow: inset 0 0 8px #000; font-variant-numeric: tabular-nums; }
+canvas.scopeCv { display: block; width: 100%; height: 88px; border-radius: 4px; background: #04100a; box-shadow: inset 0 0 0 2px #000, 0 0 0 1px #34322e; }
+.nogl { padding: 40px; color: var(--ink); text-align: center; }
+
+/* ---------- artwork ---------- */
+.artprev { display: block; width: 100%; aspect-ratio: 4 / 3; background: #000; border-radius: 3px; box-shadow: inset 0 0 0 2px #000, 0 0 0 1px #34322e; margin-top: 4px; }
+textarea.art { display: block; width: 100%; height: 84px; margin-top: 8px; resize: none; background: #0e0d0c; color: var(--ink); border: 1px solid #000; border-radius: 3px; padding: 6px 8px;
+  font: 500 15px/1.25 "Barlow Semi Condensed", Arial, sans-serif; box-shadow: inset 0 1px 3px #000, 0 1px 0 #3c3a36; }
+textarea.art:focus-visible { outline: 2px solid var(--led); outline-offset: 1px; }
+.hint { color: var(--ink2); font-size: 12px; margin-top: 4px; line-height: 1.25; }
+.filebtn { margin-top: 6px; }
+
+/* ---------- meters, patches ---------- */
+.meters { display: flex; gap: 6px; margin-top: 6px; }
+.meter { width: 44px; display: flex; justify-content: center; }
+.meter i { display: block; width: 8px; height: 30px; background: #0b0a09; border-radius: 1px; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #3c3a36; position: relative; overflow: hidden; }
+.meter i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--v, 0) * 100%); background: linear-gradient(#ffcf7a, var(--led) 40%, #c4571d); }
+.plist { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
+.plist .sw { text-align: left; padding: 6px 9px 7px; }
+.plist .sw.on::after { left: auto; right: 6px; bottom: auto; top: 7px; margin: 0; width: 4px; height: 4px; border-radius: 50%; }
+
+/* ---------- cables ---------- */
+#cables { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; overflow: visible; }
+#cables .sh { fill: none; stroke: rgba(0,0,0,.42); stroke-width: 9; stroke-linecap: round; transform: translate(1px, 5px); }
+#cables .bd { fill: none; stroke-width: 7.6; stroke-linecap: round; }
+#cables .hl { fill: none; stroke-width: 5.4; stroke-linecap: round; }
+#cables .gl { fill: none; stroke: rgba(255,255,255,.3); stroke-width: 1.3; stroke-linecap: round; transform: translate(-1px, -1.4px); }
+#cables .cut .hl { stroke-dasharray: 3 9; }
+#cables .cut { opacity: .75; }
+
+.tip { position: fixed; z-index: 80; pointer-events: none; padding: 3px 8px; border-radius: 3px; background: #0b0a09; color: var(--led); border: 1px solid #3b3935; font-size: 13px; font-weight: 500; opacity: 0; transition: opacity .1s; white-space: nowrap; }
+.tip.on { opacity: 1; }
+
+.foot { padding: 12px 22px 14px; color: var(--ink2); font-size: 13px; background: linear-gradient(var(--panel-a), var(--panel-b)); }
+.foot a { color: var(--copper); }
+.foot p { margin: 0; max-width: 110ch; }
+.credit { max-width: 1280px; margin: 18px auto 0; font-size: 13px; }
+.credit a { color: var(--desk-link); }
+
+@media (max-width: 720px) { .stage { padding: 10px 0 24px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="gSkirt" cx=".38" cy=".3" r=".95"><stop offset="0" stop-color="#4d4b47"/><stop offset=".55" stop-color="#1f1e1c"/><stop offset="1" stop-color="#0a0908"/></radialGradient>
+    <radialGradient id="gCap" cx=".36" cy=".28" r=".9"><stop offset="0" stop-color="#65625d"/><stop offset=".5" stop-color="#2d2c2a"/><stop offset="1" stop-color="#151413"/></radialGradient>
+    <linearGradient id="gChrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f4f2"/><stop offset=".35" stop-color="#9c9b98"/><stop offset=".6" stop-color="#e9e8e4"/><stop offset="1" stop-color="#6b6a67"/></linearGradient>
+  </defs>
+</svg>
+
+<div class="stage" id="stage">
+  <div class="rack" id="rack">
+    <div class="cheek l"></div>
+    <div class="frame">
+      <div class="plate">
+        <h1>Scanimate simulator</h1>
+        <p>Drag from a <b>copper</b> output jack to an <b>ivory</b> input jack to patch. Pick up a cable by its input end and drop it in empty space to unplug. Drag knobs up and down; double-click resets; Shift is fine adjust.</p>
+      </div>
+      <div class="unit top" id="u-top"></div>
+      <div class="unit" id="u-defl"></div>
+      <div class="unit" id="u-osc"></div>
+      <div class="unit" id="u-time"></div>
+      <div class="unit" id="u-math"></div>
+      <div class="foot"><p>Signal flow follows the machine described by Dave Sieg at <a href="http://www.scanimate.com" target="_blank" rel="noopener">scanimate.com</a>: artwork on a light table, a high-resolution camera, a CRT whose sweep is bent by an analog computer, a second camera that re-scans it, then colorizing. The analog behavior here is modeled, not measured, so it is a study aid rather than a replica.</p></div>
+    </div>
+    <div class="cheek r"></div>
+    <svg id="cables" aria-hidden="true"></svg>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+<input type="file" id="fileImg" accept="image/*" hidden>
+<input type="file" id="fileAud" accept="audio/*" hidden>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   helpers
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const hex2rgb = s => [parseInt(s.slice(1, 3), 16) / 255, parseInt(s.slice(3, 5), 16) / 255, parseInt(s.slice(5, 7), 16) / 255];
+
+/* =====================================================================
+   registry: parameters, jacks, cables
+   ===================================================================== */
+const SPECS = {}, P = {}, KIDX = {}, CTL = {}, JACKS = {};
+const K = new Float64Array(320);           // effective knob values (with analog drift) read by the patch engine
+let KCOUNT = 0, dirty = true, cables = [];
+
+function reg(spec) {
+  SPECS[spec.id] = spec; P[spec.id] = spec.def;
+  if (spec.t === 'knob' || spec.t === 'fader') {
+    KIDX[spec.id] = KCOUNT++;
+    spec.w1 = 0.15 + Math.random() * 0.45; spec.w2 = 0.2 + Math.random() * 0.6;
+    spec.p1 = Math.random() * 6.28; spec.p2 = Math.random() * 6.28;
+  }
+  return spec;
+}
+function setParam(id, v, silent) {
+  const s = SPECS[id]; if (!s) return;
+  v = s.t === 'btn' ? clamp(Math.round(v), 0, s.opts.length - 1) : clamp(v, s.min, s.max);
+  P[id] = v;
+  if (CTL[id]) CTL[id].update();
+  if (s.struct) dirty = true;
+  if (s.onchange && !silent) s.onchange(v);
+}
+const toN = (s, v) => s.curve === 'log' ? Math.log(v / s.min) / Math.log(s.max / s.min) : (v - s.min) / (s.max - s.min);
+const fromN = (s, n) => s.curve === 'log' ? s.min * Math.pow(s.max / s.min, n) : s.min + (s.max - s.min) * n;
+
+/* =====================================================================
+   controls
+   ===================================================================== */
+const tip = $('#tip');
+function showTip(text, x, y) { tip.textContent = text; tip.style.left = (x + 16) + 'px'; tip.style.top = (y - 34) + 'px'; tip.classList.add('on'); }
+function hideTip() { tip.classList.remove('on'); }
+
+const F2 = v => v.toFixed(2), FDEG = v => Math.round(v) + '°', FS = v => v.toFixed(1) + ' s';
+
+function knobSVG(bip) {
+  let t = '';
+  for (let i = 0; i <= 10; i++) {
+    const a = (-135 + 27 * i) * Math.PI / 180, r1 = (bip && i === 5) ? 20 : 22.4, r2 = 26.4;
+    t += `<line x1="${(28 + Math.sin(a) * r1).toFixed(2)}" y1="${(28 - Math.cos(a) * r1).toFixed(2)}" x2="${(28 + Math.sin(a) * r2).toFixed(2)}" y2="${(28 - Math.cos(a) * r2).toFixed(2)}"/>`;
+  }
+  return `<svg class="knob" viewBox="0 0 56 56" width="56" height="56" tabindex="0" role="slider">
+    <g stroke="#e8e1cc" stroke-opacity=".6" stroke-width="1.1">${t}</g>
+    <circle cx="28" cy="28" r="18.6" fill="#000" opacity=".55" transform="translate(0 1.4)"/>
+    <g class="rot"><circle cx="28" cy="28" r="18" fill="url(#gSkirt)" stroke="#000" stroke-opacity=".7"/>
+      <circle cx="28" cy="28" r="16.4" fill="none" stroke="#000" stroke-width="2.4" stroke-dasharray="1 2.1" opacity=".42"/>
+      <circle cx="28" cy="28" r="11.6" fill="url(#gCap)" stroke="#000" stroke-opacity=".65"/>
+      <rect x="26.5" y="11.4" width="3" height="10.6" rx="1.3" fill="#f3eddc"/></g>
+  </svg>`;
+}
+
+function makeKnob(spec) {
+  reg(spec);
+  const s = spec, id = s.id, fmt = s.fmt || F2;
+  const w = h('div', 'ctl');
+  w.innerHTML = knobSVG(s.bip) + `<span class="lbl">${s.label}</span>`;
+  const svg = w.firstElementChild, rot = svg.querySelector('.rot');
+  svg.setAttribute('aria-label', s.label);
+  const update = () => {
+    const n = toN(s, P[id]);
+    rot.setAttribute('transform', `rotate(${(-135 + 270 * n).toFixed(1)} 28 28)`);
+    svg.setAttribute('aria-valuenow', P[id].toFixed(3));
+    svg.setAttribute('aria-valuemin', s.min); svg.setAttribute('aria-valuemax', s.max);
+    svg.setAttribute('aria-valuetext', fmt(P[id]));
+  };
+  CTL[id] = { update };
+  update();
+  let drag = null;
+  const tipAt = (x, y) => showTip(`${s.label}  ${fmt(P[id])}`, x, y);
+  svg.addEventListener('pointerdown', e => {
+    e.preventDefault(); svg.focus({ preventScroll: true }); svg.setPointerCapture(e.pointerId);
+    drag = { y: e.clientY, n: toN(s, P[id]) }; tipAt(e.clientX, e.clientY);
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!drag) return;
+    let n = clamp(drag.n + (drag.y - e.clientY) / (e.shiftKey ? 900 : 190), 0, 1);
+    if (s.bip && Math.abs(n - 0.5) < 0.014) n = 0.5;
+    setParam(id, fromN(s, n)); tipAt(e.clientX, e.clientY);
+  });
+  const end = () => { drag = null; hideTip(); };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  svg.addEventListener('dblclick', () => setParam(id, s.def));
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    setParam(id, fromN(s, clamp(toN(s, P[id]) - Math.sign(e.deltaY) * (e.shiftKey ? 0.004 : 0.02), 0, 1)));
+    const r = svg.getBoundingClientRect(); tipAt(r.right, r.top + 20); clearTimeout(svg._t); svg._t = setTimeout(hideTip, 700);
+  }, { passive: false });
+  svg.addEventListener('keydown', e => {
+    const step = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02, PageUp: .1, PageDown: -.1 }[e.key];
+    if (step != null) { e.preventDefault(); setParam(id, fromN(s, clamp(toN(s, P[id]) + step, 0, 1))); }
+    else if (e.key === 'Home') { e.preventDefault(); setParam(id, s.min); }
+    else if (e.key === 'End') { e.preventDefault(); setParam(id, s.max); }
+  });
+  return w;
+}
+
+function makeBtns(spec) {
+  reg(spec);
+  const s = spec, id = s.id, box = h('div', 'btnset');
+  const set = h('div', 'btns' + (s.col ? ' col' : ''));
+  s.opts.forEach((o, i) => {
+    const b = h('button', 'sw' + (s.wide ? ' wide' : ''), o); b.type = 'button';
+    if (s.titles) b.title = s.titles[i];
+    b.addEventListener('click', () => setParam(id, i));
+    set.appendChild(b);
+  });
+  box.appendChild(set);
+  if (s.label) box.appendChild(h('span', 'lbl dim', s.label));
+  CTL[id] = { update() { [...set.children].forEach((b, i) => { b.classList.toggle('on', i === P[id]); b.setAttribute('aria-pressed', i === P[id]); }); } };
+  CTL[id].update();
+  return box;
+}
+
+function makeFader(spec) {
+  reg({ ...spec, t: 'fader', min: 0, max: 1 });
+  const s = SPECS[spec.id], id = s.id;
+  const f = h('div', 'fdr'); f.tabIndex = 0; f.setAttribute('role', 'slider'); f.setAttribute('aria-label', s.label);
+  f.style.setProperty('--fc', s.color || '#ddd');
+  f.innerHTML = '<div class="slot"></div><div class="cap"></div>';
+  const update = () => { f.style.setProperty('--n', P[id]); f.setAttribute('aria-valuenow', P[id].toFixed(2)); };
+  CTL[id] = { update }; update();
+  const fromY = y => { const r = f.getBoundingClientRect(); return clamp(1 - (y - r.top - 12) / (r.height - 24), 0, 1); };
+  let on = false;
+  f.addEventListener('pointerdown', e => { e.preventDefault(); f.focus({ preventScroll: true }); f.setPointerCapture(e.pointerId); on = true; setParam(id, fromY(e.clientY)); showTip(`${s.label}  ${P[id].toFixed(2)}`, e.clientX, e.clientY); });
+  f.addEventListener('pointermove', e => { if (on) { setParam(id, fromY(e.clientY)); showTip(`${s.label}  ${P[id].toFixed(2)}`, e.clientX, e.clientY); } });
+  const end = () => { on = false; hideTip(); };
+  f.addEventListener('pointerup', end); f.addEventListener('pointercancel', end);
+  f.addEventListener('dblclick', () => setParam(id, s.def));
+  f.addEventListener('keydown', e => { const st = { ArrowUp: .03, ArrowRight: .03, ArrowDown: -.03, ArrowLeft: -.03 }[e.key]; if (st != null) { e.preventDefault(); setParam(id, P[id] + st); } });
+  return f;
+}
+
+function jackHex() {
+  let p = ''; for (let i = 0; i < 6; i++) { const a = (60 * i + 30) * Math.PI / 180; p += `${(16 + Math.cos(a) * 14.4).toFixed(2)},${(16 + Math.sin(a) * 14.4).toFixed(2)} `; }
+  return p;
+}
+const HEX = jackHex();
+function makeJack(spec) {
+  const id = spec.id, dir = spec.dir, ring = dir === 'out' ? '#d9822b' : '#e8e1cc';
+  const j = h('div', 'jack'); j.dataset.id = id;
+  j.title = `${spec.label} (${dir === 'out' ? 'output' : 'input'})`;
+  j.innerHTML = `<svg viewBox="0 0 32 32" width="30" height="30"><polygon points="${HEX}" fill="url(#gChrome)" stroke="#2a2a2a" stroke-width=".8"/>
+    <circle cx="16" cy="16" r="10.2" fill="#0a0a0a" stroke="${ring}" stroke-width="2.4"/><circle cx="16" cy="16" r="5.4" fill="#000"/></svg><span class="lbl">${spec.label}</span>`;
+  JACKS[id] = { id, dir, label: spec.label, mod: id.split('.')[0], el: j, svg: j.querySelector('svg') };
+  return j;
+}
+
+/* item builders ------------------------------------------------------- */
+const KNOB = (id, label, min, max, def, o = {}) => ({ t: 'knob', id, label, min, max, def, ...o });
+const BTNS = (id, label, opts, def = 0, o = {}) => ({ t: 'btn', id, label, opts, def, struct: true, ...o });
+const JACK = (id, label, dir) => ({ t: 'jack', id, label, dir });
+const STACK = (...items) => ({ t: 'stack', items });
+const SPACER = { t: 'spacer' };
+function build(item, parent) {
+  switch (item.t) {
+    case 'knob': parent.appendChild(makeKnob(item)); break;
+    case 'btn': parent.appendChild(makeBtns(item)); break;
+    case 'jack': parent.appendChild(makeJack(item)); break;
+    case 'stack': { const s = h('div', 'stack'); item.items.forEach(i => build(i, s)); parent.appendChild(s); break; }
+    case 'spacer': parent.appendChild(h('div', 'spacer')); break;
+    case 'node': parent.appendChild(item.el); break;
+  }
+}
+function makeModule(def, unit) {
+  const m = h('section', 'mod ' + (def.cls || '')); m.appendChild(h('div', 'ttl', def.title));
+  def.rows.forEach(r => { const row = h('div', 'row' + (r.cls ? ' ' + r.cls : '')); (r.items || r).forEach(i => build(i, row)); m.appendChild(row); });
+  unit.appendChild(m); return m;
+}
+
+/* =====================================================================
+   signal-path definitions
+   ===================================================================== */
+const ICON = {
+  sine: '<svg viewBox="0 0 20 12"><path d="M1 6 C4 -1.5 7 -1.5 10 6 S16 13.5 19 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  tri: '<svg viewBox="0 0 20 12"><path d="M1 10 L5.5 2 L10 10 L14.5 2 L19 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  sq: '<svg viewBox="0 0 20 12"><path d="M1 10 V2 H7 V10 H13 V2 H19" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  saw: '<svg viewBox="0 0 20 12"><path d="M1 10 L7 2 V10 L13 2 V10 L19 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+};
+const WAVES = [
+  p => Math.sin(6.283185307 * p),
+  p => 1 - 4 * Math.abs(p - Math.floor(p) - 0.5),
+  p => clamp(Math.sin(6.283185307 * p) * 5, -1, 1),
+  p => 2 * (p - Math.floor(p)) - 1
+];
+const LOOPS = [4, 6, 8, 12, 20];
+
+const oscDef = n => { const p = 'osc' + n; return { title: 'Oscillator ' + n, rows: [
+  [KNOB(p + '.freq', 'Freq', 0.1, 16, 1, { curve: 'log', fmt: v => v.toFixed(2) + (P[p + '.lock'] ? ' cyc' : ' Hz') }),
+   KNOB(p + '.drift', 'Drift', -2, 2, 0, { bip: true, fmt: v => v.toFixed(2) + ' cyc/s' }),
+   KNOB(p + '.phase', 'Phase', 0, 1, 0, { fmt: v => Math.round(v * 360) + '°' })],
+  [KNOB(p + '.level', 'Level', 0, 1, 1), KNOB(p + '.pmamt', 'PM amt', 0, 1, 0), JACK(p + '.pm', 'PM in', 'in')],
+  { cls: 'gap', items: [BTNS(p + '.wave', 'Wave', [ICON.sine, ICON.tri, ICON.sq, ICON.saw], 0, { titles: ['Sine', 'Triangle', 'Square', 'Sawtooth'] }), JACK(p + '.out', 'Out', 'out')] },
+  [BTNS(p + '.lock', 'Lock', ['Free', 'H', 'V'], 0, { titles: ['Free-running, in Hz', 'Locked to horizontal sweep, in cycles per screen width', 'Locked to vertical sweep, in cycles per screen height'] })]
+]}; };
+
+const rampDef = n => { const p = 'ramp' + n; return { title: 'Ramp ' + n, rows: [
+  [KNOB(p + '.start', 'Start', 0, 30, 0, { fmt: FS }), KNOB(p + '.len', 'Length', 0.2, 30, 2, { curve: 'log', fmt: FS }), KNOB(p + '.level', 'Level', -1, 1, 1, { bip: true })],
+  [BTNS(p + '.curve', 'Curve', ['Lin', 'Ease', 'In', 'Out', 'Loop'], 0, { titles: ['Linear', 'Smooth ease in and out', 'Ease in', 'Ease out', 'Repeating sawtooth'] })],
+  { cls: 'gap center', items: [JACK(p + '.out', 'Out', 'out'), JACK(p + '.inv', 'Inverse', 'out')] }
+]}; };
+
+const sumDef = n => { const p = 'sum' + n; return { title: 'Summing amp ' + n, rows: [
+  [1, 2, 3].map(i => STACK(JACK(p + '.in' + i, 'In ' + i, 'in'), KNOB(p + '.g' + i, 'Gain', -1, 1, 1, { bip: true }))),
+  { cls: 'gap', items: [KNOB(p + '.off', 'Offset', -1, 1, 0, { bip: true }), SPACER, JACK(p + '.out', 'Out', 'out')] }
+]}; };
+
+const mulDef = n => { const p = 'mul' + n; return { title: 'Multiplier ' + n, rows: [
+  [JACK(p + '.a', 'A', 'in'), JACK(p + '.b', 'B', 'in'), JACK(p + '.out', 'A × B', 'out')],
+  [KNOB(p + '.bias', 'B bias', -1, 1, 0, { bip: true }), KNOB(p + '.gain', 'Gain', 0, 2, 1)]
+]}; };
+
+/* =====================================================================
+   patch engine: cables -> ops (closures, no eval)
+   ===================================================================== */
+const S = new Float64Array(160);      // signal slots (slot 0 is always 0 = unpatched)
+const R = new Float64Array(4);        // final deflection out: x, y, z, scope
+const BC = new Float64Array(5), BS = new Float64Array(5);
+const G = { T: 0, C: 0, ph: new Float64Array(6), dr: new Float64Array(6), aud: new Float64Array(3) };
+let compiled = null, cutSet = new Set();
+const MODINFO = key => { const m = /^(osc|ramp|sum|mul)(\d)$/.exec(key); return m ? { type: m[1], n: +m[2] } : { type: key, n: 0 }; };
+
+function compile() {
+  const srcOf = {}; cables.forEach(c => { srcOf[c.in] = c.out; });
+  const frameOps = [], vertOps = [], outv = {}, visiting = {}; cutSet = new Set();
+  let nslot = 1; const slot = () => nslot++;
+  const put = (v, fn) => (v ? vertOps : frameOps).push(fn);
+  const inp = id => { const o = srcOf[id]; return o ? getOut(o, id) : { s: 0, v: false, none: true }; };
+  function getOut(outId, viaIn) {
+    if (outv[outId]) return outv[outId];
+    const key = JACKS[outId].mod;
+    if (visiting[key]) { cutSet.add(viaIn); return { s: 0, v: false, none: true }; }
+    visiting[key] = true; emit(key); visiting[key] = false;
+    return outv[outId] || { s: 0, v: false, none: true };
+  }
+  function emit(key) {
+    const info = MODINFO(key), id = key, n = info.n;
+    switch (info.type) {
+      case 'raster': {
+        const sh = slot(), sv = slot();
+        outv['raster.h'] = { s: sh, v: true }; outv['raster.v'] = { s: sv, v: true };
+        vertOps.push((H, V) => { S[sh] = H; S[sv] = V; }); break;
+      }
+      case 'osc': {
+        const lock = P[id + '.lock'], W = WAVES[P[id + '.wave']], pm = inp(id + '.pm'), pS = pm.s;
+        const kf = KIDX[id + '.freq'], kp = KIDX[id + '.phase'], kl = KIDX[id + '.level'], km = KIDX[id + '.pmamt'];
+        const so = slot(), v = lock > 0 || pm.v; let fn;
+        if (lock === 0) fn = () => { S[so] = W(G.ph[n] + K[kp] + S[pS] * K[km] * 2) * K[kl]; };
+        else if (lock === 1) fn = H => { S[so] = W(K[kf] * (H * .5 + .5) + G.dr[n] + K[kp] + S[pS] * K[km] * 2) * K[kl]; };
+        else fn = (H, V) => { S[so] = W(K[kf] * (V * .5 + .5) + G.dr[n] + K[kp] + S[pS] * K[km] * 2) * K[kl]; };
+        put(v, fn); outv[id + '.out'] = { s: so, v }; break;
+      }
+      case 'ramp': {
+        const kS = KIDX[id + '.start'], kL = KIDX[id + '.len'], kV = KIDX[id + '.level'], mode = P[id + '.curve'];
+        const shape = [t => t, t => t * t * (3 - 2 * t), t => t * t, t => 1 - (1 - t) * (1 - t), t => t][mode];
+        const sr = slot(), si = slot();
+        frameOps.push(() => {
+          let t = (G.T - K[kS]) / K[kL];
+          t = mode === 4 ? (t < 0 ? 0 : t - Math.floor(t)) : clamp(t, 0, 1);
+          const r = shape(t); S[sr] = r * K[kV]; S[si] = (1 - r) * K[kV];
+        });
+        outv[id + '.out'] = { s: sr, v: false }; outv[id + '.inv'] = { s: si, v: false }; break;
+      }
+      case 'sum': {
+        const ins = [1, 2, 3].map(i => inp(id + '.in' + i)), kg = [1, 2, 3].map(i => KIDX[id + '.g' + i]), ko = KIDX[id + '.off'];
+        const so = slot(), v = ins.some(x => x.v), a = ins[0].s, b = ins[1].s, c = ins[2].s;
+        put(v, () => { S[so] = K[kg[0]] * S[a] + K[kg[1]] * S[b] + K[kg[2]] * S[c] + K[ko]; });
+        outv[id + '.out'] = { s: so, v }; break;
+      }
+      case 'mul': {
+        const a = inp(id + '.a'), b = inp(id + '.b'), kb = KIDX[id + '.bias'], kg = KIDX[id + '.gain'], so = slot(), v = a.v || b.v;
+        put(v, () => { S[so] = S[a.s] * (S[b.s] + K[kb]) * K[kg]; });
+        outv[id + '.out'] = { s: so, v }; break;
+      }
+      case 'dc': {
+        for (let i = 1; i <= 4; i++) { const so = slot(), k = KIDX['dc.k' + i]; frameOps.push(() => { S[so] = K[k]; }); outv['dc.o' + i] = { s: so, v: false }; } break;
+      }
+      case 'aud': {
+        const kg = KIDX['aud.gain'];
+        ['low', 'mid', 'high'].forEach((nm, i) => { const so = slot(); frameOps.push(() => { S[so] = G.aud[i] * K[kg]; }); outv['aud.' + nm] = { s: so, v: false }; }); break;
+      }
+    }
+  }
+
+  // roots: everything that feeds the deflection amplifiers and the scope
+  const x1 = inp('defl.x1'), x2 = inp('defl.x2'), y1 = inp('defl.y1'), y2 = inp('defl.y2'), rot = inp('defl.rot'), z = inp('defl.z');
+  const bandIn = [1, 2, 3, 4, 5].map(i => inp('band.' + i)), sc = inp('scope.in');
+  const k = id => KIDX[id], AX = 4 / 3;
+  const kxp = k('defl.xpos'), kxs = k('defl.xsize'), kyp = k('defl.ypos'), kys = k('defl.ysize'), kr = k('defl.rot'), kra = k('defl.rotamt'), kbr = k('defl.bright');
+  const kx1 = k('defl.x1g'), kx2 = k('defl.x2g'), ky1 = k('defl.y1g'), ky2 = k('defl.y2g'), kzg = k('defl.zg');
+  let cc = 1, ss = 0;
+  frameOps.push(() => { if (!rot.v) { const th = (K[kr] + S[rot.s] * K[kra]) * 0.017453292; cc = Math.cos(th); ss = Math.sin(th); } });
+  const bandOn = bandIn.map(b => !b.none);
+  const final = (H, V, b) => {
+    let c = cc, s = ss;
+    if (rot.v) { const th = (K[kr] + S[rot.s] * K[kra]) * 0.017453292; c = Math.cos(th); s = Math.sin(th); }
+    let X = K[kxp] + K[kxs] * ((H * AX * c - V * s) / AX);
+    let Y = K[kyp] + K[kys] * (H * AX * s + V * c);
+    X += K[kx1] * S[x1.s] + K[kx2] * S[x2.s];
+    Y += K[ky1] * S[y1.s] + K[ky2] * S[y2.s];
+    if (bandOn[b]) { const m = S[bandIn[b].s]; X += m * BC[b]; Y += m * BS[b]; }
+    R[0] = X; R[1] = Y; R[2] = clamp(K[kbr] + K[kzg] * S[z.s], 0, 3); R[3] = S[sc.s];
+  };
+  compiled = { frameOps, vertOps, final };
+  dirty = false; renderCables();
+}
+function runVert(H, V, b) { const vo = compiled.vertOps; for (let i = 0; i < vo.length; i++) vo[i](H, V, b); compiled.final(H, V, b); }
+
+/* =====================================================================
+   patch cables
+   ===================================================================== */
+const rackEl = $('#rack'), cabSvg = $('#cables');
+const PALETTE = [['#e0532c', '#7d2410'], ['#eab63c', '#7d5a0e'], ['#3d9993', '#175450'], ['#4f78bd', '#1f3a70'], ['#c4487a', '#6b1e42'], ['#dcd4bd', '#76705d'], ['#8aa83f', '#485c17']];
+let colorIdx = 0; const nextColor = () => PALETTE[colorIdx++ % PALETTE.length];
+let drag = null;
+
+function jackPos(id) {
+  const r = JACKS[id].svg.getBoundingClientRect(), b = rackEl.getBoundingClientRect();
+  return { x: r.left - b.left + r.width / 2, y: r.top - b.top + r.height / 2 };
+}
+function cablePath(a, b) {
+  const d = Math.hypot(b.x - a.x, b.y - a.y), sag = Math.min(170, 34 + d * 0.3);
+  return `M${a.x.toFixed(1)},${a.y.toFixed(1)} C${a.x.toFixed(1)},${(a.y + sag).toFixed(1)} ${b.x.toFixed(1)},${(b.y + sag).toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+}
+function plug(p, col) { return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9.6" fill="${col[0]}" stroke="#0a0a0a" stroke-width="1.6"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5.3" fill="url(#gChrome)" stroke="#333" stroke-width=".8"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.3" fill="#111"/>`; }
+function cableSVG(a, b, col, cut) {
+  const d = cablePath(a, b);
+  return `<g class="${cut ? 'cut' : ''}"><path class="sh" d="${d}"/><path class="bd" stroke="${col[1]}" d="${d}"/><path class="hl" stroke="${col[0]}" d="${d}"/><path class="gl" d="${d}"/>${plug(a, col)}${plug(b, col)}</g>`;
+}
+function renderCables() {
+  let s = '';
+  for (const c of cables) s += cableSVG(jackPos(c.out), jackPos(c.in), c.color, cutSet.has(c.in));
+  if (drag) {
+    const b = rackEl.getBoundingClientRect(), f = { x: drag.x - b.left, y: drag.y - b.top }, fx = jackPos(drag.fixedJack);
+    s += drag.fixedDir === 'out' ? cableSVG(fx, f, drag.color) : cableSVG(f, fx, drag.color);
+  }
+  cabSvg.innerHTML = s;
+}
+function markTargets(on) {
+  for (const id in JACKS) { const J = JACKS[id]; J.el.classList.toggle('tgt', on && drag && J.dir !== drag.fixedDir); if (!on) J.el.classList.remove('hot'); }
+}
+rackEl.addEventListener('pointerdown', e => {
+  const jk = e.target.closest && e.target.closest('.jack'); if (!jk) return;
+  e.preventDefault();
+  const id = jk.dataset.id, J = JACKS[id]; let color, fixedJack, fixedDir, picked = false;
+  if (J.dir === 'in') {
+    const i = cables.findIndex(c => c.in === id);
+    if (i >= 0) { const c = cables.splice(i, 1)[0]; color = c.color; fixedJack = c.out; fixedDir = 'out'; picked = true; }
+    else { color = nextColor(); fixedJack = id; fixedDir = 'in'; }
+  } else { color = nextColor(); fixedJack = id; fixedDir = 'out'; }
+  drag = { color, fixedJack, fixedDir, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, picked };
+  dirty = true; markTargets(true); renderCables();
+  window.addEventListener('pointermove', dragMove); window.addEventListener('pointerup', dragUp, { once: true });
+});
+function dragMove(e) {
+  if (!drag) return; drag.x = e.clientX; drag.y = e.clientY;
+  const t = document.elementFromPoint(e.clientX, e.clientY), jk = t && t.closest && t.closest('.jack');
+  for (const id in JACKS) JACKS[id].el.classList.remove('hot');
+  if (jk && JACKS[jk.dataset.id].dir !== drag.fixedDir) jk.classList.add('hot');
+  renderCables();
+}
+function dragUp(e) {
+  window.removeEventListener('pointermove', dragMove);
+  const t = document.elementFromPoint(e.clientX, e.clientY), jk = t && t.closest && t.closest('.jack');
+  if (jk && drag) {
+    const T = JACKS[jk.dataset.id];
+    if (T.dir !== drag.fixedDir) {
+      const outId = drag.fixedDir === 'out' ? drag.fixedJack : T.id, inId = drag.fixedDir === 'in' ? drag.fixedJack : T.id;
+      cables = cables.filter(c => c.in !== inId); cables.push({ out: outId, in: inId, color: drag.color });
+    }
+  }
+  drag = null; dirty = true; markTargets(false); renderCables();
+}
+
+/* =====================================================================
+   artwork (light table)
+   ===================================================================== */
+const artCv = document.createElement('canvas'); artCv.width = 1024; artCv.height = 768;
+const artCtx = artCv.getContext('2d', { willReadFrequently: true });
+let artText = 'PRIME\nTIME', artImg = null, bands = 1, artDirty = true, prevCv, prevCtx;
+const FONTS = ['"Bowlby One", "Arial Black", Impact, sans-serif', '"Righteous", "Trebuchet MS", sans-serif', '"Alfa Slab One", Georgia, serif', '"Archivo Black", "Arial Black", sans-serif'];
+
+function drawShape(c, W, H, kind) {
+  c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineCap = 'round';
+  const cx = W / 2, cy = H / 2;
+  if (kind === 0) {
+    const g = c.createRadialGradient(cx, cy, 10, cx, cy, 300); g.addColorStop(0, '#fff'); g.addColorStop(.55, '#bbb'); g.addColorStop(1, '#000');
+    c.fillStyle = g; c.beginPath(); c.arc(cx, cy, 300, 0, 7); c.fill();
+  } else if (kind === 1) {
+    c.lineWidth = 24; for (let r = 60; r < 400; r += 56) { c.globalAlpha = 1 - r / 640; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); } c.globalAlpha = 1;
+  } else if (kind === 2) {
+    const g = c.createLinearGradient(0, 100, 0, 700); g.addColorStop(0, '#fff'); g.addColorStop(1, '#666'); c.fillStyle = g; c.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 150 : 340; c.lineTo(cx + Math.cos(a) * r, cy + 20 + Math.sin(a) * r); } c.closePath(); c.fill();
+  } else if (kind === 3) {
+    c.lineWidth = 8; c.lineCap = 'butt'; for (let x = 64; x < W; x += 96) { c.beginPath(); c.moveTo(x, 40); c.lineTo(x, H - 40); c.stroke(); } for (let y = 64; y < H; y += 96) { c.beginPath(); c.moveTo(40, y); c.lineTo(W - 40, y); c.stroke(); }
+  } else {
+    for (let i = 0; i < 9; i++) { const w = 20 + i * 9, x = 70 + i * 100; c.globalAlpha = .45 + i * .07; c.fillRect(x, 130, w, 508); } c.globalAlpha = 1;
+  }
+}
+function drawArtwork() {
+  const W = 1024, H = 768, c = artCtx; c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); bands = 1;
+  const type = P['art.type'];
+  if (type === 0) {
+    let lines = artText.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 5); if (!lines.length) lines = [' '];
+    bands = lines.length; const bh = H / bands, fam = FONTS[P['art.font']];
+    lines.forEach((ln, i) => {
+      let size = Math.min(bh * 0.74, 300); c.font = `${size}px ${fam}`;
+      const w = c.measureText(ln).width; if (w > W * 0.9) { size *= W * 0.9 / w; c.font = `${size}px ${fam}`; }
+      c.textAlign = 'center'; c.textBaseline = 'middle'; const y = (i + 0.5) * bh + size * 0.04;
+      if (P['art.style'] === 0) { c.fillStyle = '#fff'; c.fillText(ln, W / 2, y); }
+      else { c.lineWidth = Math.max(4, size * 0.04); c.strokeStyle = '#fff'; c.lineJoin = 'round'; c.strokeText(ln, W / 2, y); }
+    });
+  } else if (type === 1) { drawShape(c, W, H, P['art.shape']); }
+  else if (artImg) {
+    const s = Math.max(W / artImg.width, H / artImg.height), w = artImg.width * s, hh = artImg.height * s; c.drawImage(artImg, (W - w) / 2, (H - hh) / 2, w, hh);
+    const d = c.getImageData(0, 0, W, H), a = d.data;
+    for (let i = 0; i < a.length; i += 4) { const l = clamp(((0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2]) / 255 - 0.5) * 1.6 + 0.5, 0, 1) * 255; a[i] = a[i + 1] = a[i + 2] = l; }
+    c.putImageData(d, 0, 0);
+  } else { c.fillStyle = '#444'; c.font = '40px sans-serif'; c.textAlign = 'center'; c.fillText('Load an image', W / 2, H / 2); }
+  drawPreview(); uploadArt(); artDirty = false;
+}
+function drawPreview() {
+  if (!prevCtx) return; const w = prevCv.width, hh = prevCv.height;
+  prevCtx.drawImage(artCv, 0, 0, w, hh);
+  if (bands > 1) { prevCtx.strokeStyle = 'rgba(255,180,58,.7)'; prevCtx.setLineDash([4, 4]); for (let i = 1; i < bands; i++) { prevCtx.beginPath(); prevCtx.moveTo(0, hh * i / bands); prevCtx.lineTo(w, hh * i / bands); prevCtx.stroke(); } prevCtx.setLineDash([]); }
+}
+
+/* =====================================================================
+   WebGL: deflection mesh -> rescan CRT -> persistence -> colorizer
+   ===================================================================== */
+const RW = 800, RH = 600;
+let gl = null, glOK = false, floatOK = false, artTex, meshVAO, quadVAO, prog = {}, fbNew, texNew, fbAcc = [], texAcc = [], cur = 0;
+let mesh = { nb: 0, nv: 0, ni: 0, HX: null, VY: null, BND: null, pos: null, posBuf: null, uvBuf: null, idxBuf: null };
+
+const VS_MESH = `#version 300 es
+in vec2 aUV; in vec3 aPos; out vec2 vUV; out float vZ;
+void main(){ vUV = aUV; vZ = aPos.z; gl_Position = vec4(aPos.xy, 0.0, 1.0); }`;
+const FS_MESH = `#version 300 es
+precision highp float; uniform sampler2D uArt; in vec2 vUV; in float vZ; out vec4 o;
+void main(){ float l = texture(uArt, vUV).r * vZ; o = vec4(l, l, l, 1.0); }`;
+const VS_QUAD = `#version 300 es
+in vec2 aP; out vec2 vUV; void main(){ vUV = aP * 0.5 + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }`;
+const FS_PERSIST = `#version 300 es
+precision highp float; uniform sampler2D uNew, uPrev; uniform float uDecay, uEps; in vec2 vUV; out vec4 o;
+void main(){ float n = texture(uNew, vUV).r; float p = textureLod(uPrev, vUV, 0.0).r; float v = max(n, p * uDecay - uEps); o = vec4(v, v, v, 1.0); }`;
+const FS_DISPLAY = `#version 300 es
+precision highp float;
+uniform sampler2D uAcc; uniform vec3 uCol[5]; uniform float uLev[4];
+uniform float uSoft, uGlow, uBlur, uNoise, uScan, uTime, uMono; uniform vec2 uRes;
+in vec2 vUV; out vec4 o;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime) * 43758.5453); }
+void main(){
+  vec2 c = vUV * 2.0 - 1.0;
+  c *= 1.0 + 0.04 * dot(c, c);
+  vec2 uv = c * 0.5 + 0.5;
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { o = vec4(0.0, 0.0, 0.0, 1.0); return; }
+  float L = textureLod(uAcc, uv, uBlur).r;
+  float g = textureLod(uAcc, uv, 3.5).r * 0.55 + textureLod(uAcc, uv, 5.5).r * 0.45;
+  L += g * uGlow;
+  L += (hash(gl_FragCoord.xy) - 0.5) * uNoise;
+  vec3 col = uCol[0];
+  for (int i = 0; i < 4; i++) { float w = smoothstep(uLev[i] - uSoft, uLev[i] + uSoft, L); col = mix(col, uCol[i + 1], w); }
+  col = mix(col, vec3(clamp(L, 0.0, 1.0)), uMono);
+  float sl = 1.0 - uScan * (0.5 + 0.5 * sin(uv.y * uRes.y * 3.14159265));
+  col *= sl * (1.0 - 0.3 * dot(c, c) * 0.5);
+  o = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+function mkProg(vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(s)); throw new Error('shader'); }
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(p)); throw new Error('link'); }
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+function mkTex(w, hh, mips, fmt, type) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  const lv = mips ? Math.floor(Math.log2(Math.max(w, hh))) + 1 : 1; gl.texStorage2D(gl.TEXTURE_2D, lv, fmt, w, hh);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+function mkFB(tex) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); return f; }
+
+function initGL() {
+  const cv = $('#crt'); cv.width = RW; cv.height = RH;
+  gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  if (!gl) return false;
+  floatOK = !!gl.getExtension('EXT_color_buffer_float');
+  const fmt = floatOK ? gl.RGBA16F : gl.RGBA8, type = floatOK ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+  prog.mesh = mkProg(VS_MESH, FS_MESH); prog.persist = mkProg(VS_QUAD, FS_PERSIST); prog.display = mkProg(VS_QUAD, FS_DISPLAY);
+  texNew = mkTex(RW, RH, false, fmt, type); fbNew = mkFB(texNew);
+  for (let i = 0; i < 2; i++) { texAcc[i] = mkTex(RW, RH, true, fmt, type); fbAcc[i] = mkFB(texAcc[i]); gl.viewport(0, 0, RW, RH); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+  artTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, artTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  quadVAO = gl.createVertexArray(); gl.bindVertexArray(quadVAO);
+  const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+  for (const k of ['persist', 'display']) { const l = gl.getAttribLocation(prog[k].p, 'aP'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); }
+  gl.bindVertexArray(null);
+  return true;
+}
+function uploadArt() {
+  if (!glOK) return; gl.bindTexture(gl.TEXTURE_2D, artTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, artCv); gl.generateMipmap(gl.TEXTURE_2D);
+}
+const MESH_C = 200, MESH_R = 200;
+function buildMesh(nb) {
+  const C = MESH_C, rb = Math.max(2, Math.floor(MESH_R / nb)), per = (rb + 1) * (C + 1), nv = nb * per, ni = nb * rb * C * 6;
+  const uv = new Float32Array(nv * 2), HX = new Float32Array(nv), VY = new Float32Array(nv), BND = new Uint8Array(nv), idx = new Uint32Array(ni);
+  let vi = 0, ii = 0;
+  for (let b = 0; b < nb; b++) {
+    const off = vi;
+    for (let j = 0; j <= rb; j++) for (let i = 0; i <= C; i++) {
+      const u = i / C, v = (b + j / rb) / nb; uv[vi * 2] = u; uv[vi * 2 + 1] = v; HX[vi] = u * 2 - 1; VY[vi] = 1 - 2 * v; BND[vi] = b; vi++;
+    }
+    for (let j = 0; j < rb; j++) for (let i = 0; i < C; i++) {
+      const a = off + j * (C + 1) + i, bb = a + 1, c = a + C + 1, d = c + 1;
+      idx[ii++] = a; idx[ii++] = bb; idx[ii++] = c; idx[ii++] = bb; idx[ii++] = d; idx[ii++] = c;
+    }
+  }
+  if (meshVAO) { gl.deleteVertexArray(meshVAO); gl.deleteBuffer(mesh.posBuf); gl.deleteBuffer(mesh.uvBuf); gl.deleteBuffer(mesh.idxBuf); }
+  meshVAO = gl.createVertexArray(); gl.bindVertexArray(meshVAO);
+  mesh.uvBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, mesh.uvBuf); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
+  let l = gl.getAttribLocation(prog.mesh.p, 'aUV'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+  mesh.pos = new Float32Array(nv * 3); mesh.posBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf); gl.bufferData(gl.ARRAY_BUFFER, mesh.pos, gl.DYNAMIC_DRAW);
+  l = gl.getAttribLocation(prog.mesh.p, 'aPos'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0);
+  mesh.idxBuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  Object.assign(mesh, { nb, nv, ni, HX, VY, BND });
+}
+function renderGL(dt, now) {
+  // 1. deflect the mesh with the patched analog computer
+  const { HX, VY, BND, pos, nv } = mesh, vo = compiled.vertOps, nvo = vo.length, fin = compiled.final;
+  for (let i = 0; i < nv; i++) {
+    const H = HX[i], V = VY[i], b = BND[i];
+    for (let k = 0; k < nvo; k++) vo[k](H, V, b);
+    fin(H, V, b); pos[i * 3] = R[0]; pos[i * 3 + 1] = R[1]; pos[i * 3 + 2] = R[2];
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos);
+  // 2. the CRT: draw the deflected raster (overlaps keep the brighter beam)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbNew); gl.viewport(0, 0, RW, RH); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.useProgram(prog.mesh.p); gl.bindVertexArray(meshVAO);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, artTex); gl.uniform1i(prog.mesh.u.uArt, 0);
+  gl.drawElements(gl.TRIANGLES, mesh.ni, gl.UNSIGNED_INT, 0); gl.disable(gl.BLEND);
+  // 3. phosphor / vidicon lag
+  const nxt = 1 - cur; gl.bindFramebuffer(gl.FRAMEBUFFER, fbAcc[nxt]); gl.useProgram(prog.persist.p); gl.bindVertexArray(quadVAO);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texNew); gl.uniform1i(prog.persist.u.uNew, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texAcc[cur]); gl.uniform1i(prog.persist.u.uPrev, 1);
+  gl.uniform1f(prog.persist.u.uDecay, Math.pow(P['cam.lag'], dt * 60)); gl.uniform1f(prog.persist.u.uEps, floatOK ? 0.0005 : 0.004);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  gl.bindTexture(gl.TEXTURE_2D, texAcc[nxt]); gl.generateMipmap(gl.TEXTURE_2D); cur = nxt;
+  // 4. second camera + colorizer
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, RW, RH); gl.useProgram(prog.display.p); gl.bindVertexArray(quadVAO);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texAcc[cur]); const u = prog.display.u; gl.uniform1i(u.uAcc, 0);
+  const cols = [], lev = [];
+  cols.push(P['col.bg.r'], P['col.bg.g'], P['col.bg.b']);
+  for (let i = 1; i <= 4; i++) { cols.push(P[`col.${i}.r`], P[`col.${i}.g`], P[`col.${i}.b`]); lev.push(P[`col.${i}.l`]); }
+  gl.uniform3fv(u.uCol, cols); gl.uniform1fv(u.uLev, lev);
+  gl.uniform1f(u.uSoft, P['col.soft']); gl.uniform1f(u.uGlow, P['cam.glow']); gl.uniform1f(u.uBlur, P['cam.soft']);
+  gl.uniform1f(u.uNoise, P['cam.noise']); gl.uniform1f(u.uScan, P['cam.scan']); gl.uniform1f(u.uTime, (now / 1000) % 100); gl.uniform1f(u.uMono, P['cam.mono']);
+  gl.uniform2f(u.uRes, RW, RH); gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+/* =====================================================================
+   audio ("mouth circuit")
+   ===================================================================== */
+const audio = { ctx: null, an: null, data: null, node: null, stream: null, buf: null, status: null };
+function ensureAudio() {
+  if (audio.ctx) { if (audio.ctx.state === 'suspended') audio.ctx.resume(); return; }
+  audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  audio.an = audio.ctx.createAnalyser(); audio.an.fftSize = 1024; audio.an.smoothingTimeConstant = 0.55; audio.data = new Uint8Array(audio.an.frequencyBinCount);
+}
+function stopAudio() {
+  try { if (audio.node) { audio.node.disconnect(); if (audio.node.stop) audio.node.stop(); } if (audio.stream) audio.stream.getTracks().forEach(t => t.stop()); } catch (e) { }
+  audio.node = null; audio.stream = null;
+}
+async function setAudioSource(m) {
+  stopAudio(); setAudioStatus('');
+  if (m === 2) {
+    try { ensureAudio(); audio.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); audio.node = audio.ctx.createMediaStreamSource(audio.stream); audio.node.connect(audio.an); setAudioStatus('Listening'); }
+    catch (e) { setAudioStatus('Mic unavailable'); setParam('aud.src', 0, true); }
+  } else if (m === 3) { $('#fileAud').click(); }
+}
+function setAudioStatus(t) { const e = $('#audStatus'); if (e) e.textContent = t; }
+$('#fileAud').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) { setParam('aud.src', 0, true); return; }
+  try {
+    ensureAudio(); const buf = await audio.ctx.decodeAudioData(await f.arrayBuffer());
+    stopAudio(); const src = audio.ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(audio.an); audio.an.connect(audio.ctx.destination); src.start(); audio.node = src;
+    setAudioStatus(f.name.length > 22 ? f.name.slice(0, 20) + '…' : f.name);
+  } catch (err) { setAudioStatus('Could not read file'); setParam('aud.src', 0, true); }
+});
+function updateAudio(dt) {
+  const m = P['aud.src']; let lo = 0, mi = 0, hi = 0;
+  if (m === 1) {
+    const b = G.C * 100 / 60, f = b % 1, bi = Math.floor(b) % 4, f8 = (b * 2) % 1;
+    lo = Math.exp(-f * 7); mi = (bi === 1 || bi === 3) ? Math.exp(-f * 9) : 0.06; hi = Math.exp(-f8 * 14) * (Math.floor(b * 2) % 2 ? 0.55 : 0.85);
+  } else if ((m === 2 || m === 3) && audio.an) {
+    audio.an.getByteFrequencyData(audio.data); const nyq = audio.ctx.sampleRate / 2, bin = nyq / audio.data.length;
+    const avg = (f0, f1) => { const a = Math.max(1, Math.floor(f0 / bin)), b = Math.min(audio.data.length - 1, Math.floor(f1 / bin)); let s = 0; for (let i = a; i <= b; i++) s += audio.data[i]; return s / (b - a + 1) / 255; };
+    lo = clamp(avg(30, 250) * 1.5, 0, 1); mi = clamp(avg(250, 2500) * 2.2, 0, 1); hi = clamp(avg(2500, 9000) * 3.2, 0, 1);
+  }
+  const rel = Math.pow(0.86, dt * 60);
+  G.aud[0] = Math.max(lo, G.aud[0] * rel); G.aud[1] = Math.max(mi, G.aud[1] * rel); G.aud[2] = Math.max(hi, G.aud[2] * rel);
+  document.querySelectorAll('#meters i').forEach((el, i) => el.style.setProperty('--v', G.aud[i].toFixed(2)));
+}
+
+/* =====================================================================
+   presets
+   ===================================================================== */
+const COLORS = {
+  sunset: { bg: '#0d0620', s: ['#7a1d6b', '#e0453a', '#f79a2a', '#fff1b8'] },
+  aqua: { bg: '#02111b', s: ['#0b4d7a', '#15a5b9', '#72e3d2', '#f2fffb'] },
+  rainbow: { bg: '#0e0838', s: ['#2a5bff', '#12c784', '#ffd23a', '#ff4a3a'] },
+  chrome: { bg: '#07080b', s: ['#2a3850', '#8091aa', '#dde5f0', '#ffffff'] }
+};
+const LEVELS = [0.10, 0.34, 0.58, 0.84];
+function setColorizer(name) {
+  const c = COLORS[name]; if (!c) return; let r = hex2rgb(c.bg);
+  setParam('col.bg.r', r[0]); setParam('col.bg.g', r[1]); setParam('col.bg.b', r[2]);
+  c.s.forEach((hx, i) => { r = hex2rgb(hx); const n = i + 1; setParam(`col.${n}.l`, LEVELS[i]); setParam(`col.${n}.r`, r[0]); setParam(`col.${n}.g`, r[1]); setParam(`col.${n}.b`, r[2]); });
+}
+const PRESETS = [
+  { id: 'fly', name: 'Fly-in', text: 'PRIME\nTIME', color: 'sunset', loop: 2,
+    p: { 'ramp1.start': 0.4, 'ramp1.len': 2.2, 'ramp1.curve': 1, 'ramp2.start': 0.4, 'ramp2.len': 1.3, 'defl.bright': 0, 'defl.x1g': -0.85, 'defl.y1g': -0.85, 'defl.x2g': -1.4, 'cam.lag': 0.4 },
+    c: [['ramp1.inv', 'mul1.b'], ['raster.h', 'mul1.a'], ['mul1.out', 'defl.x1'], ['ramp1.inv', 'mul2.b'], ['raster.v', 'mul2.a'], ['mul2.out', 'defl.y1'], ['ramp1.inv', 'defl.x2'], ['ramp2.out', 'defl.z']] },
+  { id: 'ripple', name: 'Ripple', text: 'LIVE\nFROM\nHOLLYWOOD', font: 1, color: 'aqua', loop: 2,
+    p: { 'osc1.lock': 2, 'osc1.freq': 3, 'osc1.drift': 0.6, 'osc2.lock': 1, 'osc2.freq': 2, 'osc2.drift': -0.4, 'defl.x1g': 0.07, 'defl.y1g': 0.05, 'cam.lag': 0.55 },
+    c: [['osc1.out', 'defl.x1'], ['osc2.out', 'defl.y1']] },
+  { id: 'spin', name: 'Spin & zoom', text: 'SPIN', font: 3, color: 'rainbow', loop: 1,
+    p: { 'ramp1.curve': 4, 'ramp1.len': 6, 'defl.rotamt': 360, 'osc1.freq': 0.16, 'defl.x1g': 0.4, 'defl.y1g': 0.4, 'cam.lag': 0.5 },
+    c: [['ramp1.out', 'defl.rot'], ['osc1.out', 'mul1.b'], ['raster.h', 'mul1.a'], ['mul1.out', 'defl.x1'], ['osc1.out', 'mul2.b'], ['raster.v', 'mul2.a'], ['mul2.out', 'defl.y1']] },
+  { id: 'sections', name: 'Sections', text: 'WORD\nBY\nWORD', color: 'sunset', loop: 1,
+    p: { 'ramp1.start': 0.3, 'ramp1.len': 1.4, 'ramp1.curve': 3, 'ramp2.start': 0.9, 'ramp2.len': 1.4, 'ramp2.curve': 3, 'ramp3.start': 1.5, 'ramp3.len': 1.4, 'ramp3.curve': 3,
+      'band.amt1': 1.7, 'band.dir1': 180, 'band.amt2': 1.7, 'band.dir2': 0, 'band.amt3': 1.7, 'band.dir3': 180, 'cam.lag': 0.5 },
+    c: [['ramp1.inv', 'band.1'], ['ramp2.inv', 'band.2'], ['ramp3.inv', 'band.3']] },
+  { id: 'pump', name: 'Bass pump', text: 'SOUND\nCHECK', font: 0, color: 'rainbow', loop: 1, audio: 1,
+    p: { 'aud.gain': 1.2, 'defl.x1g': 0.35, 'defl.y1g': 0.35, 'defl.bright': 0.7, 'defl.zg': 0.5, 'cam.lag': 0.35 },
+    c: [['aud.low', 'mul1.b'], ['raster.h', 'mul1.a'], ['mul1.out', 'defl.x1'], ['aud.low', 'mul2.b'], ['raster.v', 'mul2.a'], ['mul2.out', 'defl.y1'], ['aud.high', 'defl.z']] },
+  { id: 'shear', name: 'Shear', text: 'LEAN\nIN', font: 2, color: 'chrome', loop: 1,
+    p: { 'osc1.freq': 0.25, 'osc2.lock': 1, 'osc2.freq': 1.5, 'osc2.drift': 0.5, 'defl.x1g': 0.7, 'defl.y1g': 0.04, 'cam.lag': 0.45 },
+    c: [['raster.v', 'mul1.a'], ['osc1.out', 'mul1.b'], ['mul1.out', 'defl.x1'], ['osc2.out', 'defl.y1']] },
+  { id: 'orbit', name: 'Orbit', shape: 1, color: 'aqua', loop: 1,
+    p: { 'osc1.freq': 0.31, 'osc2.freq': 0.47, 'osc3.freq': 0.1, 'defl.x1g': 0.45, 'defl.y1g': 0.35, 'defl.rotamt': 40, 'cam.lag': 0.9, 'cam.glow': 0.9 },
+    c: [['osc1.out', 'defl.x1'], ['osc2.out', 'defl.y1'], ['osc3.out', 'defl.rot']] },
+  { id: 'init', name: 'Blank', text: 'HELLO', color: 'sunset', loop: 1, p: {}, c: [] }
+];
+function resetAll() {
+  for (const id in SPECS) { const s = SPECS[id]; if (s.keep) continue; setParam(id, s.def, true); }
+  cables = []; colorIdx = 0; G.T = 0; artImg = null;
+}
+function loadPreset(id) {
+  const pr = PRESETS.find(p => p.id === id); if (!pr) return;
+  resetAll();
+  Object.entries(pr.p).forEach(([k, v]) => setParam(k, v, true));
+  setColorizer(pr.color); setParam('tr.loop', pr.loop, true);
+  if (pr.shape != null) { setParam('art.type', 1, true); setParam('art.shape', pr.shape, true); }
+  else { artText = pr.text; setParam('art.type', 0, true); if (pr.font != null) setParam('art.font', pr.font, true); $('#artText').value = artText; }
+  setParam('aud.src', pr.audio || 0); if (!pr.audio) { stopAudio(); }
+  if (window.syncArt) window.syncArt();
+  pr.c.forEach(([o, i]) => cables.push({ out: o, in: i, color: nextColor() }));
+  setParam('tr.play', 1, true); patchSel = id; CTL['patch'].update(); dirty = true; artDirty = true; requestAnimationFrame(renderCables);
+}
+let patchSel = null;
+
+/* =====================================================================
+   build the panels
+   ===================================================================== */
+function buildAll() {
+  const top = $('#u-top');
+  const leftcol = h('div', 'leftcol'); top.appendChild(leftcol);
+
+  // --- artwork / light table
+  const art = h('section', 'mod'); art.appendChild(h('div', 'ttl', 'Artwork · camera 1'));
+  prevCv = h('canvas', 'artprev'); prevCv.width = 416; prevCv.height = 312; prevCtx = prevCv.getContext('2d'); art.appendChild(prevCv);
+  art.appendChild(Object.assign(h('div', 'row center'), {})).appendChild(makeBtns({ id: 'art.type', label: '', opts: ['Text', 'Shape', 'Image'], def: 0, onchange: () => { artDirty = true; syncArt(); } }));
+  const ta = h('textarea', 'art'); ta.id = 'artText'; ta.value = artText; ta.rows = 5; ta.setAttribute('aria-label', 'Artwork text, one word or line per section, up to five'); ta.spellcheck = false;
+  ta.addEventListener('input', () => { artText = ta.value; artDirty = true; });
+  art.appendChild(ta);
+  const tArt = h('div', 'txtonly'); tArt.id = 'artTextCtl';
+  tArt.appendChild(h('div', 'hint', 'One line per section, up to five. Each line can be animated on its own.'));
+  const r1 = h('div', 'row center'); r1.appendChild(makeBtns({ id: 'art.font', label: 'Face', opts: ['Fat', 'Round', 'Slab', 'Black'], def: 0, onchange: () => artDirty = true })); tArt.appendChild(r1);
+  const r1b = h('div', 'row center'); r1b.appendChild(makeBtns({ id: 'art.style', label: 'Style', opts: ['Solid', 'Line'], def: 0, onchange: () => artDirty = true })); tArt.appendChild(r1b); art.appendChild(tArt);
+  const sArt = h('div', 'shpo'); sArt.id = 'artShapeCtl'; sArt.style.display = 'none';
+  const r2 = h('div', 'row center'); r2.appendChild(makeBtns({ id: 'art.shape', label: '', opts: ['Disc', 'Rings', 'Star', 'Grid', 'Bars'], def: 0, onchange: () => artDirty = true })); sArt.appendChild(r2); art.appendChild(sArt);
+  const iArt = h('div', 'imgo'); iArt.id = 'artImgCtl'; iArt.style.display = 'none';
+  const fb = h('button', 'sw wide filebtn', 'Load image…'); fb.type = 'button'; fb.addEventListener('click', () => $('#fileImg').click()); iArt.appendChild(fb);
+  iArt.appendChild(h('div', 'hint', 'Converted to high-contrast grey, like camera-ready artwork.')); art.appendChild(iArt);
+  leftcol.appendChild(art);
+  const syncArt = () => { const t = P['art.type']; $('#artTextCtl').style.display = t === 0 ? '' : 'none'; $('#artText').style.display = t === 0 ? '' : 'none'; $('#artShapeCtl').style.display = t === 1 ? '' : 'none'; $('#artImgCtl').style.display = t === 2 ? '' : 'none'; };
+  SPECS['art.type'].onchange = () => { artDirty = true; syncArt(); };
+  window.syncArt = syncArt;
+
+  // --- monitor + scope + rescan camera
+  const mid = h('div', 'midcol'); top.appendChild(mid);
+  const mon = h('section', 'mod monitor'); mon.appendChild(h('div', 'ttl', 'Rescan monitor'));
+  mon.innerHTML += '<div class="bezel"><canvas id="crt" class="crt" aria-label="Simulated Scanimate output monitor"></canvas><div class="glass"></div></div>';
+  mid.appendChild(mon);
+  const under = h('div', 'under'); mid.appendChild(under);
+  const sc = h('section', 'mod scope'); sc.appendChild(h('div', 'ttl', 'Oscilloscope'));
+  const scRow = h('div', 'row gap'); scRow.style.alignItems = 'center';
+  build(JACK('scope.in', 'Scope in', 'in'), scRow);
+  const scCv = h('canvas', 'scopeCv'); scCv.id = 'scope'; scCv.width = 560; scCv.height = 88; const sw = h('div'); sw.style.flex = '1'; sw.appendChild(scCv); scRow.appendChild(sw);
+  sc.appendChild(scRow);
+  const scRow2 = h('div', 'row gap'); scRow2.style.alignItems = 'center';
+  build(BTNS('scope.mode', 'Trace', ['Line', 'Field', 'Time'], 2, { titles: ['Across mid-screen', 'Down mid-screen', 'History at screen center'] }), scRow2);
+  build(KNOB('scope.gain', 'Gain', 0.25, 4, 1, { curve: 'log' }), scRow2); build(KNOB('scope.pos', 'Position', -1, 1, 0, { bip: true }), scRow2);
+  sc.appendChild(scRow2); under.appendChild(sc);
+  const camDef = { title: 'Rescan camera', rows: [
+    [KNOB('cam.lag', 'Lag', 0, 0.96, 0.4, { nodrift: true }), KNOB('cam.glow', 'Glow', 0, 2, 0.6, { nodrift: true }), KNOB('cam.soft', 'Soften', 0, 3, 0.5, { nodrift: true }),
+     KNOB('cam.noise', 'Noise', 0, 0.15, 0.03, { nodrift: true }), KNOB('cam.scan', 'Scan lines', 0, 1, 0.3, { nodrift: true }), KNOB('cam.drift', 'Analog drift', 0, 1, 0.2, { nodrift: true })],
+    [BTNS('cam.mono', 'Monitor', ['Color', 'Mono'], 0, { struct: false })]
+  ] };
+
+  // --- colorizer
+  const col = h('section', 'mod'); col.appendChild(h('div', 'ttl', 'Colorizer'));
+  const cwrap = h('div', 'row'); cwrap.style.marginTop = '8px';
+  const mkCol = (title, withLevel, key) => {
+    const c = h('div', 'ccol'); const f = h('div', 'fds'); const lbl = h('div', 'fdrlbls');
+    if (withLevel) { f.appendChild(makeFader({ id: `col.${key}.l`, label: `Slice ${key} level`, def: LEVELS[key - 1], color: '#e8e1cc' })); lbl.appendChild(h('span', '', 'L')); }
+    [['r', '#ff5a4a', 'R'], ['g', '#52d36a', 'G'], ['b', '#5a8dff', 'B']].forEach(([ch, cl, tx]) => { f.appendChild(makeFader({ id: `col.${key === 'bg' ? 'bg' : key}.${ch}`, label: `${title} ${tx}`, def: 0.5, color: cl })); lbl.appendChild(h('span', '', tx)); });
+    c.appendChild(f); c.appendChild(lbl); c.appendChild(h('span', 'lbl', title)); cwrap.appendChild(c);
+  };
+  mkCol('Back', false, 'bg'); [1, 2, 3, 4].forEach(i => mkCol('Slice ' + i, true, i));
+  col.appendChild(cwrap);
+  const crow = h('div', 'row gap'); crow.style.marginTop = '10px'; crow.style.alignItems = 'center';
+  build(KNOB('col.soft', 'Edge', 0.005, 0.2, 0.06, { curve: 'log', nodrift: true }), crow);
+  const pset = h('div', 'btnset'); const pb = h('div', 'btns');
+  Object.keys(COLORS).forEach(nm => { const b = h('button', 'sw', nm[0].toUpperCase() + nm.slice(1)); b.type = 'button'; b.addEventListener('click', () => setColorizer(nm)); pb.appendChild(b); });
+  pset.appendChild(pb); pset.appendChild(h('span', 'lbl dim', 'Color sets')); crow.appendChild(pset); col.appendChild(crow);
+  col.appendChild(h('div', 'hint', 'Grey levels from the rescan camera are sliced: each slice turns on above its level and takes its own color, stacked from Back upward.'));
+  const rightcol = h('div', 'rightcol'); top.appendChild(rightcol); rightcol.appendChild(col);
+  makeModule(camDef, rightcol);
+
+  // --- deflection, sections, mouth circuit, patch memory
+  const ud = $('#u-defl');
+  makeModule({ title: 'Raster & deflection', rows: [
+    { cls: 'gap', items: [JACK('raster.h', 'H saw', 'out'), JACK('raster.v', 'V saw', 'out'), SPACER,
+      KNOB('defl.xpos', 'X pos', -1, 1, 0, { bip: true }), KNOB('defl.ypos', 'Y pos', -1, 1, 0, { bip: true })] },
+    [KNOB('defl.xsize', 'X size', 0, 2, 1), KNOB('defl.ysize', 'Y size', 0, 2, 1), KNOB('defl.rot', 'Rotate', -180, 180, 0, { bip: true, fmt: FDEG }), KNOB('defl.bright', 'Bright', 0, 2, 1)],
+    { cls: 'gap', items: [
+      STACK(JACK('defl.x1', 'X 1', 'in'), KNOB('defl.x1g', 'Gain', -2, 2, 1, { bip: true })),
+      STACK(JACK('defl.x2', 'X 2', 'in'), KNOB('defl.x2g', 'Gain', -2, 2, 1, { bip: true })),
+      STACK(JACK('defl.y1', 'Y 1', 'in'), KNOB('defl.y1g', 'Gain', -2, 2, 1, { bip: true })),
+      STACK(JACK('defl.y2', 'Y 2', 'in'), KNOB('defl.y2g', 'Gain', -2, 2, 1, { bip: true })),
+      STACK(JACK('defl.rot', 'Rot in', 'in'), KNOB('defl.rotamt', 'Deg/unit', -720, 720, 90, { bip: true, fmt: FDEG })),
+      STACK(JACK('defl.z', 'Bright in', 'in'), KNOB('defl.zg', 'Gain', -2, 2, 1, { bip: true }))] }
+  ] }, ud);
+  makeModule({ title: 'Sectioned raster', rows: [
+    [1, 2, 3, 4, 5].map(i => STACK(JACK('band.' + i, 'Line ' + i, 'in'), KNOB('band.amt' + i, 'Amount', 0, 2, 1), KNOB('band.dir' + i, 'Direction', -180, 180, 0, { bip: true, fmt: FDEG })))
+  ] }, ud);
+  const mouth = makeModule({ title: 'Mouth circuit', rows: [
+    [BTNS('aud.src', 'Audio in', ['Off', 'Beat', 'Mic', 'File'], 0, { onchange: v => setAudioSource(v), struct: false, keep: true }), KNOB('aud.gain', 'Gain', 0, 4, 1.5)],
+    [JACK('aud.low', 'Low', 'out'), JACK('aud.mid', 'Mid', 'out'), JACK('aud.high', 'High', 'out')]
+  ] }, ud);
+  const meters = h('div', 'meters'); meters.id = 'meters'; meters.innerHTML = '<div class="meter"><i></i></div><div class="meter"><i></i></div><div class="meter"><i></i></div>';
+  mouth.insertBefore(meters, mouth.children[3]);
+  mouth.appendChild(h('div', 'hint', '<span id="audStatus"></span>'));
+  const pm = h('section', 'mod'); pm.appendChild(h('div', 'ttl', 'Demo patches'));
+  const pl = h('div', 'plist'); pm.appendChild(pl);
+  PRESETS.forEach(pr => { const b = h('button', 'sw', pr.name); b.type = 'button'; b.dataset.id = pr.id; b.addEventListener('click', () => loadPreset(pr.id)); pl.appendChild(b); });
+  CTL['patch'] = { update() { [...pl.children].forEach(b => b.classList.toggle('on', b.dataset.id === patchSel)); } };
+  const clr = h('button', 'sw wide', 'Clear cables'); clr.type = 'button'; clr.style.marginTop = '8px';
+  clr.addEventListener('click', () => { cables = []; dirty = true; patchSel = null; CTL['patch'].update(); });
+  pm.appendChild(clr); ud.appendChild(pm);
+
+  // --- oscillators
+  const uo = $('#u-osc'); [1, 2, 3, 4].forEach(n => makeModule(oscDef(n), uo));
+
+  // --- timecode, ramps, offsets
+  const ut = $('#u-time');
+  const tr = makeModule({ title: 'Timecode', rows: [[BTNS('tr.loop', 'Loop length', LOOPS.map(v => v + 's'), 2, { keep: true })]] }, leftcol);
+  const tcd = h('div', 'tc', '00:00.0'); tcd.id = 'tc'; tcd.style.margin = '6px 0 8px'; tr.insertBefore(tcd, tr.children[1]);
+  const pr = h('div', 'row gap');
+  reg({ t: 'btn', id: 'tr.play', label: '', opts: ['Stop', 'Play'], def: 1, struct: false, keep: true });
+  const bStop = h('button', 'sw wide', 'Rewind'); bStop.type = 'button'; bStop.addEventListener('click', () => { G.T = 0; });
+  const bPlay = h('button', 'sw wide', 'Pause'); bPlay.type = 'button'; bPlay.id = 'bPlay';
+  bPlay.addEventListener('click', () => setParam('tr.play', P['tr.play'] ? 0 : 1));
+  CTL['tr.play'] = { update() { bPlay.textContent = P['tr.play'] ? 'Pause' : 'Play'; bPlay.classList.toggle('on', !P['tr.play']); } }; CTL['tr.play'].update();
+  pr.appendChild(bStop); pr.appendChild(bPlay); tr.appendChild(pr);
+  [1, 2, 3].forEach(n => makeModule(rampDef(n), ut));
+  makeModule({ title: 'Offsets', rows: [
+    [1, 2, 3, 4].map(i => STACK(KNOB('dc.k' + i, 'Level ' + i, -1, 1, 0, { bip: true }), JACK('dc.o' + i, 'Out', 'out')))
+  ] }, ut);
+
+  // --- math
+  const um = $('#u-math');
+  [1, 2, 3].forEach(n => makeModule(sumDef(n), um)); [1, 2].forEach(n => makeModule(mulDef(n), um));
+}
+
+/* =====================================================================
+   scope
+   ===================================================================== */
+const hist = new Float32Array(280); let hpos = 0;
+function drawScope() {
+  const cv = $('#scope'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.fillStyle = '#04100a'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(80,200,120,.16)'; c.lineWidth = 1; c.beginPath();
+  for (let i = 1; i < 10; i++) { c.moveTo(W * i / 10, 0); c.lineTo(W * i / 10, H); } for (let j = 1; j < 4; j++) { c.moveTo(0, H * j / 4); c.lineTo(W, H * j / 4); } c.stroke();
+  c.strokeStyle = 'rgba(80,200,120,.34)'; c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke();
+  const mode = P['scope.mode'], gain = K[KIDX['scope.gain']], pos = K[KIDX['scope.pos']], N = 280, amp = H * 0.4;
+  const samples = new Float32Array(N);
+  if (mode === 2) { runVert(0, 0, 0); hist[hpos] = R[3]; hpos = (hpos + 1) % N; for (let i = 0; i < N; i++) samples[i] = hist[(hpos + i) % N]; }
+  else for (let i = 0; i < N; i++) { const t = i / (N - 1) * 2 - 1; if (mode === 0) runVert(t, 0, 0); else runVert(0, -t, 0); samples[i] = R[3]; }
+  c.lineWidth = 2; c.strokeStyle = '#8dffb0'; c.shadowColor = '#4dff8a'; c.shadowBlur = 7; c.beginPath();
+  for (let i = 0; i < N; i++) { const x = i / (N - 1) * W, y = H / 2 - (samples[i] * gain + pos) * amp; if (i) c.lineTo(x, clamp(y, -4, H + 4)); else c.moveTo(x, clamp(y, -4, H + 4)); }
+  c.stroke(); c.shadowBlur = 0;
+}
+
+/* =====================================================================
+   main loop
+   ===================================================================== */
+let last = performance.now(), lastTC = '';
+function tick(now) {
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
+  if (P['tr.play']) { G.T += dt; const L = LOOPS[P['tr.loop']]; if (G.T >= L) G.T -= L; }
+  G.C += dt;
+  const drift = P['cam.drift'];
+  for (const id in KIDX) {
+    const s = SPECS[id], i = KIDX[id]; let v = P[id];
+    if (drift > 0 && !s.nodrift && s.t === 'knob') v += (Math.sin(G.C * s.w1 + s.p1) * .6 + Math.sin(G.C * s.w2 + s.p2) * .4) * (s.max - s.min) * drift * 0.03;
+    K[i] = clamp(v, s.min, s.max);
+  }
+  for (let n = 1; n <= 4; n++) { G.ph[n] += dt * K[KIDX[`osc${n}.freq`]]; G.dr[n] += dt * K[KIDX[`osc${n}.drift`]]; }
+  for (let i = 1; i <= 5; i++) { const a = K[KIDX['band.amt' + i]], d = K[KIDX['band.dir' + i]] * Math.PI / 180; BC[i - 1] = a * Math.cos(d); BS[i - 1] = a * Math.sin(d); }
+  updateAudio(dt);
+  if (artDirty) drawArtwork();
+  if (glOK && mesh.nb !== bands) buildMesh(bands);
+  if (dirty) compile();
+  const fo = compiled.frameOps; for (let i = 0; i < fo.length; i++) fo[i]();
+  if (glOK) renderGL(dt, now);
+  drawScope();
+  const m = Math.floor(G.T / 60), s = G.T - m * 60, str = String(m).padStart(2, '0') + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
+  if (str !== lastTC) { $('#tc').textContent = str; lastTC = str; }
+  requestAnimationFrame(tick);
+}
+
+/* =====================================================================
+   start
+   ===================================================================== */
+buildAll();
+$('#fileImg').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => { artImg = im; artDirty = true; }; im.src = fr.result; }; fr.readAsDataURL(f);
+});
+glOK = initGL();
+if (!glOK) { const b = $('.bezel'); if (b) b.innerHTML = '<div class="nogl">This simulator needs WebGL 2, which this browser did not provide.</div>'; }
+const redrawCables = () => renderCables();
+new ResizeObserver(redrawCables).observe(rackEl);
+window.addEventListener('resize', redrawCables);
+if (document.fonts && document.fonts.ready) {
+  const fam = ['Bowlby One', 'Righteous', 'Alfa Slab One', 'Archivo Black'];
+  Promise.all(fam.map(f => document.fonts.load(`40px "${f}"`).catch(() => null))).then(() => { artDirty = true; });
+  document.fonts.ready.then(() => { redrawCables(); artDirty = true; });
+}
+window.addEventListener('load', redrawCables);
+loadPreset('fly'); syncArt();
+window.__sim = { loadPreset, setT: t => { G.T = t; }, pause: () => setParam('tr.play', 0), play: () => setParam('tr.play', 1), setParam, P, get cables() { return cables; }, get cut() { return cutSet; }, G, get bands() { return bands; } };
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
